@@ -1,0 +1,267 @@
+* {
+  box-sizing: border-box;
+}
+
+html,
+body {
+  height: 100%;
+  margin: 0;
+}
+
+body {
+  font-family: "Segoe UI", system-ui, sans-serif;
+  background: #1a1b26;
+  color: #c0caf5;
+  display: flex;
+  flex-direction: column;
+}
+
+#app {
+  flex: 1;
+  display: flex;
+  flex-direction: column;
+  min-height: 0;
+  width: 100%;
+  max-width: none;
+  margin: 0;
+  padding: 0.5rem 0.65rem 0.65rem;
+  gap: 0.4rem;
+}
+
+.top-cluster {
+  flex-shrink: 0;
+  display: flex;
+  flex-direction: column;
+  gap: 0.35rem;
+}
+
+.compact-head {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: baseline;
+  gap: 0.35rem 0.75rem;
+}
+
+.compact-head h1 {
+  font-size: 1.05rem;
+  font-weight: 600;
+  margin: 0;
+  line-height: 1.2;
+}
+
+.hint-details {
+  font-size: 0.75rem;
+  color: #7aa2f7;
+}
+
+.hint-details summary {
+  cursor: pointer;
+  user-select: none;
+  color: #89b4fa;
+  list-style-position: outside;
+}
+
+.hint-details summary:hover {
+  text-decoration: underline;
+}
+
+.hint-details .hint {
+  margin: 0.35rem 0 0;
+  padding: 0 0 0 0.5rem;
+  border-left: 2px solid #3b4261;
+  font-size: 0.72rem;
+  line-height: 1.45;
+  color: #a9b1d6;
+  max-width: 52rem;
+}
+
+.hint code {
+  background: #24283b;
+  padding: 0.06em 0.3em;
+  border-radius: 3px;
+  font-size: 0.95em;
+}
+
+.settings {
+  margin: 0;
+  display: flex;
+  flex-direction: column;
+  gap: 0.35rem;
+}
+
+.settings label {
+  display: grid;
+  grid-template-columns: 5.5rem minmax(0, 1fr);
+  align-items: center;
+  gap: 0.35rem 0.5rem;
+  font-size: 0.78rem;
+  color: #a9b1d6;
+}
+
+.settings label .row {
+  grid-column: 2;
+}
+
+.field-label {
+  grid-column: 1;
+  text-align: right;
+  white-space: nowrap;
+}
+
+@media (max-width: 640px) {
+  .settings label {
+    grid-template-columns: 1fr;
+  }
+  .field-label {
+    grid-column: 1;
+    text-align: left;
+  }
+  .settings label .row {
+    grid-column: 1;
+  }
+  .analyze-drop-row {
+    margin-left: 0;
+  }
+}
+
+.row {
+  display: flex;
+  gap: 0.5rem;
+}
+
+.analyze-drop-row {
+  display: flex;
+  flex-direction: row;
+  align-items: stretch;
+  gap: 0.45rem;
+  min-width: 0;
+  margin-left: calc(5.5rem + 0.5rem);
+}
+
+.analyze-drop-row .row.actions {
+  flex: 0 0 auto;
+  flex-wrap: nowrap;
+  align-items: center;
+  align-self: center;
+  gap: 0.35rem;
+}
+
+.row.actions button {
+  flex: 0 1 auto;
+}
+
+.analyze-drop-row .dropzone {
+  flex: 1;
+  min-width: 0;
+  display: flex;
+  align-items: center;
+}
+
+.analyze-drop-row .dropzone-inner {
+  flex: 1;
+  min-width: 0;
+}
+
+.row input {
+  flex: 1;
+  min-width: 0;
+  padding: 0.28rem 0.45rem;
+  border: 1px solid #3b4261;
+  border-radius: 4px;
+  background: #24283b;
+  color: #c0caf5;
+  font-size: 0.8rem;
+}
+
+button {
+  padding: 0.28rem 0.55rem;
+  border: none;
+  border-radius: 4px;
+  background: #7aa2f7;
+  color: #1a1b26;
+  font-weight: 600;
+  cursor: pointer;
+  font-size: 0.78rem;
+  white-space: nowrap;
+}
+
+button:disabled {
+  opacity: 0.45;
+  cursor: not-allowed;
+}
+
+button:hover:not(:disabled) {
+  filter: brightness(1.08);
+}
+
+.dropzone {
+  margin: 0;
+  padding: 0.35rem 0.5rem;
+  border: 1px dashed #565f89;
+  border-radius: 6px;
+  text-align: left;
+  background: #24283b;
+  transition: border-color 0.15s, background 0.15s;
+  cursor: pointer;
+}
+
+.dropzone-inner {
+  display: flex;
+  flex-direction: column;
+  gap: 0.2rem;
+  min-width: 0;
+}
+
+.drop-hint {
+  font-size: 0.72rem;
+  color: #565f89;
+}
+
+.dropzone.dragover {
+  border-color: #7aa2f7;
+  background: #2d314a;
+}
+
+.current-file {
+  margin: 0;
+  font-size: 0.7rem;
+  line-height: 1.35;
+  color: #9ece6a;
+  word-break: break-all;
+  max-height: 2.8rem;
+  overflow: auto;
+}
+
+.output-wrap {
+  margin: 0;
+  flex: 1;
+  display: flex;
+  flex-direction: column;
+  min-height: 0;
+}
+
+.output-header {
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  margin-bottom: 0.2rem;
+  flex-shrink: 0;
+  font-size: 0.78rem;
+  color: #a9b1d6;
+}
+
+#output {
+  margin: 0;
+  padding: 0.5rem 0.65rem;
+  background: #16161e;
+  border: 1px solid #3b4261;
+  border-radius: 6px;
+  flex: 1;
+  min-height: 0;
+  overflow: auto;
+  font-size: 0.72rem;
+  line-height: 1.4;
+  white-space: pre-wrap;
+  word-break: break-word;
+  color: #c0caf5;
+}

@@ -1,0 +1,33 @@
+[package]
+name = "minidump_stackwalk_viewer"
+version = "0.1.0"
+description = "Drag-drop Chromium minidumps; embedded rust-minidump + optional breakpad exe"
+authors = ["you"]
+license = "BSD-3-Clause"
+repository = ""
+edition = "2021"
+
+[lib]
+# The `_lib` suffix avoids bin/lib name clash on Windows (rust-lang/cargo#8519).
+name = "minidump_stackwalk_viewer_lib"
+crate-type = ["staticlib", "cdylib", "rlib"]
+
+[build-dependencies]
+tauri-build = { version = "2", features = [] }
+
+[dependencies]
+breakpad-symbols = "0.26"
+minidump = "0.26"
+minidump-processor = "0.26"
+minidump-unwind = "0.26"
+reqwest = { version = "0.12", default-features = false, features = ["json", "rustls-tls"] }
+serde = { version = "1", features = ["derive"] }
+tokio = { version = "1", features = ["rt-multi-thread"] }
+tauri = { version = "2", features = [] }
+tauri-plugin-dialog = "2"
+zip = { version = "2", default-features = false, features = ["deflate"] }
+
+[profile.release]
+panic = "abort"
+codegen-units = 1
+lto = true

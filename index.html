@@ -1,0 +1,80 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+  <head>
+    <meta charset="UTF-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+    <title>Minidump Stackwalk 查看器</title>
+    <link rel="stylesheet" href="/src/styles.css" />
+  </head>
+  <body>
+    <div id="app">
+      <div class="top-cluster">
+        <header class="compact-head">
+          <h1>Chromium Minidump 分析</h1>
+          <details class="hint-details">
+            <summary>使用说明</summary>
+            <p class="hint">
+              拖入 <code>.dmp</code> 或点击灰条选文件。默认<strong>内置</strong> rust-minidump；可填外部
+              <code>minidump_stackwalk.exe</code>。符号目录多个路径用 <code>;</code> 分隔。
+            </p>
+          </details>
+        </header>
+
+        <section class="settings">
+          <label
+            ><span class="field-label" title="可选；留空使用内置解析"
+              >外部栈工具</span
+            >
+            <div class="row">
+              <input type="text" id="stackwalkPath" placeholder="留空=内置；或 exe 路径" />
+              <button
+                type="button"
+                id="btnDownloadStackwalk"
+                title="从 GitHub Releases 下载当前平台的 minidump-stackwalk"
+              >
+                拉取
+              </button>
+              <button type="button" id="btnPickExe">浏览…</button>
+            </div>
+          </label>
+          <label
+            ><span class="field-label" title="可选；多个目录用分号分隔">符号目录</span>
+            <div class="row">
+              <input type="text" id="symbolsPath" placeholder="如 out\Debug_64；可分号分隔" />
+              <button type="button" id="btnPickSym">浏览…</button>
+            </div>
+          </label>
+        </section>
+
+        <div class="analyze-drop-row">
+          <div class="row actions">
+            <button type="button" id="btnAnalyze" disabled>分析</button>
+            <button
+              type="button"
+              id="btnAnalyzeUnwindDetailed"
+              disabled
+              title="内置 rust-minidump：unstable_all + 每帧 ip/resume/trust 详情（不调用外部 exe）"
+            >
+              unwind 详情
+            </button>
+          </div>
+          <section id="dropzone" class="dropzone">
+            <div class="dropzone-inner">
+              <span id="dropHint" class="drop-hint">拖放 .dmp 或点击选择</span>
+              <p id="currentFile" class="current-file"></p>
+            </div>
+          </section>
+        </div>
+      </div>
+
+      <section class="output-wrap">
+        <div class="output-header">
+          <span>minidump_stackwalk 输出</span>
+          <button type="button" id="btnCopy" disabled>复制</button>
+        </div>
+        <pre id="output"></pre>
+      </section>
+    </div>
+    <script type="module" src="/src/main.ts"></script>
+  </body>
+</html>
