@@ -3,73 +3,100 @@
   <head>
     <meta charset="UTF-8" />
     <meta name="viewport" content="width=device-width, initial-scale=1.0" />
-    <title>Minidump Stackwalk 查看器</title>
+    <title>Minidump 分析</title>
     <link rel="stylesheet" href="/src/styles.css" />
   </head>
   <body>
     <div id="app">
-      <div class="top-cluster">
-        <header class="compact-head">
-          <h1>Chromium Minidump 分析</h1>
-          <details class="hint-details">
-            <summary>使用说明</summary>
-            <p class="hint">
-              拖入 <code>.dmp</code> 或点击灰条选文件。默认<strong>内置</strong> rust-minidump；可填外部
-              <code>minidump_stackwalk.exe</code>。符号目录多个路径用 <code>;</code> 分隔。
+      <header class="top-bar">
+        <h1>Minidump</h1>
+        <details class="help-fold">
+          <summary>帮助</summary>
+          <div class="help-body">
+            <p>
+              <strong>分析</strong>：完整报告。<strong>unwind</strong>：左侧选「精简」（崩溃摘要 + 单线程栈 + 帧详情）或「常规」（<code>print()</code>
+              全线程长报告 + 帧详情）；运行中在 unwind 按钮上转圈，不占输出框。符号目录支持
+              <code>.sym</code> 树或含 <code>.pdb</code> 的缓存；仅有 PDB 时配置 <strong>dump_syms</strong>（可拉取）会自动生成临时
+              <code>.sym</code>。路径多个用 <code>;</code>。
             </p>
-          </details>
-        </header>
+            <details class="help-more">
+              <summary>符号与文档链接</summary>
+              <ul class="help-links">
+                <li>
+                  Breakpad 目录：<code>&lt;debug 文件名&gt;/&lt;DebugId&gt;/&lt;xxx&gt;.sym</code>；PDB 常为
+                  <code>foo.pdb/&lt;ID&gt;/foo.pdb</code>。
+                </li>
+                <li>
+                  <a
+                    href="https://chromium.googlesource.com/breakpad/breakpad/+/refs/heads/main/docs/symbol_files.md"
+                    target="_blank"
+                    rel="noopener noreferrer"
+                    >Breakpad 符号格式</a
+                  >
+                  ·
+                  <a
+                    href="https://www.chromium.org/developers/decoding-crash-dumps/"
+                    target="_blank"
+                    rel="noopener noreferrer"
+                    >Decoding Crash Dumps</a
+                  >
+                </li>
+              </ul>
+            </details>
+          </div>
+        </details>
+      </header>
 
-        <section class="settings">
-          <label
-            ><span class="field-label" title="可选；留空使用内置解析"
-              >外部栈工具</span
-            >
-            <div class="row">
-              <input type="text" id="stackwalkPath" placeholder="留空=内置；或 exe 路径" />
-              <button
-                type="button"
-                id="btnDownloadStackwalk"
-                title="从 GitHub Releases 下载当前平台的 minidump-stackwalk"
-              >
-                拉取
-              </button>
-              <button type="button" id="btnPickExe">浏览…</button>
-            </div>
-          </label>
-          <label
-            ><span class="field-label" title="可选；多个目录用分号分隔">符号目录</span>
-            <div class="row">
-              <input type="text" id="symbolsPath" placeholder="如 out\Debug_64；可分号分隔" />
-              <button type="button" id="btnPickSym">浏览…</button>
-            </div>
-          </label>
-        </section>
+      <section class="settings">
+        <label
+          ><span class="field-label" title="留空使用内置 rust-minidump">栈工具</span>
+          <div class="row">
+            <input type="text" id="stackwalkPath" placeholder="内置 / 或 minidump-stackwalk.exe" />
+            <button type="button" id="btnDownloadStackwalk" title="下载 minidump-stackwalk">拉取</button>
+            <button type="button" id="btnPickExe">…</button>
+          </div>
+        </label>
+        <label
+          ><span class="field-label" title="PDB 转 .sym">dump_syms</span>
+          <div class="row">
+            <input type="text" id="dumpSymsPath" placeholder="可拉取或指定 dump_syms.exe" />
+            <button type="button" id="btnDownloadDumpSyms" title="下载 mozilla dump_syms">拉取</button>
+            <button type="button" id="btnPickDumpSyms">…</button>
+          </div>
+        </label>
+        <label
+          ><span class="field-label" title=".sym 或 .pdb 根目录">符号</span>
+          <div class="row">
+            <input type="text" id="symbolsPath" placeholder=".sym 树或符号缓存根路径；分号分隔" />
+            <button type="button" id="btnPickSym">…</button>
+          </div>
+        </label>
+      </section>
 
-        <div class="analyze-drop-row">
-          <div class="row actions">
-            <button type="button" id="btnAnalyze" disabled>分析</button>
-            <button
-              type="button"
-              id="btnAnalyzeUnwindDetailed"
-              disabled
-              title="内置 rust-minidump：unstable_all + 每帧 ip/resume/trust 详情（不调用外部 exe）"
-            >
-              unwind 详情
+      <div class="analyze-drop-row">
+        <div class="row actions">
+          <button type="button" id="btnAnalyze" disabled title="完整报告">分析</button>
+          <div class="unwind-split" title="内置 rust-minidump（unstable_all）">
+            <select id="unwindMode" class="unwind-mode" aria-label="unwind 输出模式">
+              <option value="compact">精简</option>
+              <option value="full">常规</option>
+            </select>
+            <button type="button" id="btnAnalyzeUnwindDetailed" class="btn-unwind" disabled>
+              <span class="btn-unwind-label">unwind</span>
             </button>
           </div>
-          <section id="dropzone" class="dropzone">
-            <div class="dropzone-inner">
-              <span id="dropHint" class="drop-hint">拖放 .dmp 或点击选择</span>
-              <p id="currentFile" class="current-file"></p>
-            </div>
-          </section>
         </div>
+        <section id="dropzone" class="dropzone">
+          <div class="dropzone-inner">
+            <span id="dropHint" class="drop-hint">拖入 .dmp 或点击选择</span>
+            <p id="currentFile" class="current-file"></p>
+          </div>
+        </section>
       </div>
 
       <section class="output-wrap">
         <div class="output-header">
-          <span>minidump_stackwalk 输出</span>
+          <span>输出</span>
           <button type="button" id="btnCopy" disabled>复制</button>
         </div>
         <pre id="output"></pre>

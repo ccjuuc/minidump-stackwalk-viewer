@@ -4,18 +4,26 @@ import { open } from "@tauri-apps/plugin-dialog";
 
 const STORAGE_EXE = "minidump_stackwalk_exe";
 const STORAGE_SYM = "minidump_symbols_dir";
+const STORAGE_DUMP_SYMS = "minidump_dump_syms_exe";
+const STORAGE_UNWIND_MODE = "minidump_unwind_mode";
 
 const stackwalkPath = document.getElementById("stackwalkPath") as HTMLInputElement;
+const dumpSymsPath = document.getElementById("dumpSymsPath") as HTMLInputElement;
 const symbolsPath = document.getElementById("symbolsPath") as HTMLInputElement;
 const btnDownloadStackwalk = document.getElementById(
   "btnDownloadStackwalk",
 ) as HTMLButtonElement;
+const btnDownloadDumpSyms = document.getElementById(
+  "btnDownloadDumpSyms",
+) as HTMLButtonElement;
 const btnPickExe = document.getElementById("btnPickExe") as HTMLButtonElement;
+const btnPickDumpSyms = document.getElementById("btnPickDumpSyms") as HTMLButtonElement;
 const btnPickSym = document.getElementById("btnPickSym") as HTMLButtonElement;
 const btnAnalyze = document.getElementById("btnAnalyze") as HTMLButtonElement;
 const btnAnalyzeUnwindDetailed = document.getElementById(
   "btnAnalyzeUnwindDetailed",
 ) as HTMLButtonElement;
+const unwindMode = document.getElementById("unwindMode") as HTMLSelectElement;
 const btnCopy = document.getElementById("btnCopy") as HTMLButtonElement;
 const dropzone = document.getElementById("dropzone") as HTMLElement;
 const currentFile = document.getElementById("currentFile") as HTMLParagraphElement;
@@ -25,11 +33,15 @@ let currentDumpPath: string | null = null;
 
 function loadSettings() {
   stackwalkPath.value = localStorage.getItem(STORAGE_EXE) ?? "";
+  dumpSymsPath.value = localStorage.getItem(STORAGE_DUMP_SYMS) ?? "";
   symbolsPath.value = localStorage.getItem(STORAGE_SYM) ?? "";
+  const um = localStorage.getItem(STORAGE_UNWIND_MODE);
+  unwindMode.value = um === "full" ? "full" : "compact";
 }
 
 function saveSettings() {
   localStorage.setItem(STORAGE_EXE, stackwalkPath.value.trim());
+  localStorage.setItem(STORAGE_DUMP_SYMS, dumpSymsPath.value.trim());
   localStorage.setItem(STORAGE_SYM, symbolsPath.value.trim());
 }
 
@@ -38,7 +50,15 @@ function setDumpPath(path: string) {
   currentFile.textContent = path;
   const on = !path;
   btnAnalyze.disabled = on;
-  btnAnalyzeUnwindDetailed.disabled = on;
+  btnAnalyzeUnwindDetailed.disabled = on || btnAnalyzeUnwindDetailed.classList.contains("is-loading");
+}
+
+function setUnwindRunning(running: boolean) {
+  btnAnalyzeUnwindDetailed.classList.toggle("is-loading", running);
+  unwindMode.disabled = running;
+  const noDump = !currentDumpPath;
+  btnAnalyze.disabled = running || noDump;
+  btnAnalyzeUnwindDetailed.disabled = running || noDump;
 }
 
 async function runAnalyze() {
@@ -52,10 +72,12 @@ async function runAnalyze() {
   btnAnalyzeUnwindDetailed.disabled = true;
   try {
     const sym = symbolsPath.value.trim();
+    const d_syms = dumpSymsPath.value.trim();
     const text = await invoke<string>("analyze_minidump", {
       dumpPath: currentDumpPath,
       stackwalkPath: exe.length > 0 ? exe : null,
       symbolsPath: sym.length > 0 ? sym : null,
+      dumpSymsPath: d_syms.length > 0 ? d_syms : null,
     });
     output.textContent = text;
     btnCopy.disabled = false;
@@ -73,15 +95,17 @@ async function runAnalyze() {
 async function runAnalyzeUnwindDetailed() {
   if (!currentDumpPath) return;
   saveSettings();
-  output.textContent =
-    "正在用 minidump-unwind 详细模式解析（内置处理器 + unstable_all）…";
-  btnAnalyze.disabled = true;
-  btnAnalyzeUnwindDetailed.disabled = true;
+  localStorage.setItem(STORAGE_UNWIND_MODE, unwindMode.value);
+  setUnwindRunning(true);
   try {
     const sym = symbolsPath.value.trim();
+    const d_syms = dumpSymsPath.value.trim();
+    const compact = unwindMode.value !== "full";
     const text = await invoke<string>("analyze_minidump_unwind_detailed", {
       dumpPath: currentDumpPath,
       symbolsPath: sym.length > 0 ? sym : null,
+      dumpSymsPath: d_syms.length > 0 ? d_syms : null,
+      compact,
     });
     output.textContent = text;
     btnCopy.disabled = false;
@@ -90,9 +114,7 @@ async function runAnalyzeUnwindDetailed() {
       typeof e === "string" ? e : e instanceof Error ? e.message : String(e);
     btnCopy.disabled = output.textContent.length === 0;
   } finally {
-    const off = !currentDumpPath;
-    btnAnalyze.disabled = off;
-    btnAnalyzeUnwindDetailed.disabled = off;
+    setUnwindRunning(false);
   }
 }
 
@@ -103,6 +125,10 @@ stackwalkPath.addEventListener("change", () => {
   btnAnalyzeUnwindDetailed.disabled = off;
 });
 symbolsPath.addEventListener("change", saveSettings);
+dumpSymsPath.addEventListener("change", saveSettings);
+unwindMode.addEventListener("change", () => {
+  localStorage.setItem(STORAGE_UNWIND_MODE, unwindMode.value);
+});
 
 btnDownloadStackwalk.addEventListener("click", async () => {
   const prev = output.textContent;
@@ -125,6 +151,26 @@ btnDownloadStackwalk.addEventListener("click", async () => {
   }
 });
 
+btnDownloadDumpSyms.addEventListener("click", async () => {
+  const prev = output.textContent;
+  btnDownloadDumpSyms.disabled = true;
+  output.textContent = "正在从 mozilla/dump_syms 最新 Release 下载当前平台的 dump_syms…";
+  try {
+    const path = await invoke<string>("download_mozilla_dump_syms");
+    dumpSymsPath.value = path;
+    saveSettings();
+    output.textContent =
+      prev && prev.length > 0
+        ? prev + `\n\n已写入 dump_syms 路径：\n${path}`
+        : `已下载并解压，dump_syms 路径：\n${path}`;
+  } catch (e) {
+    output.textContent =
+      typeof e === "string" ? e : e instanceof Error ? e.message : String(e);
+  } finally {
+    btnDownloadDumpSyms.disabled = false;
+  }
+});
+
 btnPickExe.addEventListener("click", async () => {
   const f = await open({
     multiple: false,
@@ -136,6 +182,17 @@ btnPickExe.addEventListener("click", async () => {
     const off = !currentDumpPath;
     btnAnalyze.disabled = off;
     btnAnalyzeUnwindDetailed.disabled = off;
+  }
+});
+
+btnPickDumpSyms.addEventListener("click", async () => {
+  const f = await open({
+    multiple: false,
+    filters: [{ name: "dump_syms", extensions: ["exe"] }],
+  });
+  if (typeof f === "string") {
+    dumpSymsPath.value = f;
+    saveSettings();
   }
 });
 
